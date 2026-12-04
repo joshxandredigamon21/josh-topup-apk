@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Josh Instant Top-Up</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background: #0b1120; color: #fff; margin: 0; padding: 16px; }
+        .box { max-width: 440px; margin: auto; background: #1e293b; padding: 22px; border-radius: 16px; border: 1px solid #334155; }
+        h2 { color: #38bdf8; text-align: center; margin: 0 0 16px; }
+        label { display: block; font-size: 12px; font-weight: bold; margin: 12px 0 6px; color: #cbd5e1; }
+        .row { display: flex; gap: 8px; }
+        select, input { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .card { background: #0f172a; border: 2px solid #334155; padding: 12px; border-radius: 10px; cursor: pointer; text-align: center; }
+        .card.active { border-color: #38bdf8; background: #0284c733; }
+        .price { color: #38bdf8; font-weight: bold; display: block; margin-top: 4px; }
+        .btn { width: 100%; padding: 14px; background: #38bdf8; color: #0f172a; font-weight: bold; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; margin-top: 14px; }
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; padding: 15px; }
+        .mbox { background: #1e293b; padding: 20px; border-radius: 16px; max-width: 380px; width: 100%; border: 1px solid #38bdf8; }
+        .info { background: #0f172a; padding: 12px; border-radius: 8px; margin: 10px 0; font-size: 13px; line-height: 1.6; border: 1px dashed #38bdf8; }
+        .cbtn { background: #334155; color: #38bdf8; border: 1px solid #38bdf8; padding: 2px 8px; border-radius: 5px; cursor: pointer; }
+        .close { background: #475569; color: #fff; margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>💎 Josh Instant Top-Up</h2>
+        <label>1. PILIIN ANG LARO</label>
+        <select id="game" onchange="render()">
+            <option value="Mobile Legends: Bang Bang">Mobile Legends: Bang Bang</option>
+            <option value="Call of Duty: Mobile">Call of Duty: Mobile</option>
+            <option value="Valorant Points">Valorant Points</option>
+            <option value="Honor of Kings">Honor of Kings</option>
+            <option value="Genshin Impact">Genshin Impact</option>
+        </select>
+
+        <label>2. ACCOUNT DETAILS</label>
+        <div class="row">
+            <input id="uid" placeholder="User ID / Riot ID">
+            <input id="zid" placeholder="Zone ID (MLBB)">
+        </div>
+
+        <label>3. PILIIN ANG PACKAGE</label>
+        <div class="grid" id="list"></div>
+
+        <label>4. PAYMENT METHOD</label>
+        <select id="pay">
+            <option value="GCash">GCash Express Send</option>
+            <option value="GoTyme">GoTyme Bank / InstaPay</option>
+        </select>
+
+        <button class="btn" onclick="openModal()">Proceed to Payment</button>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="mbox">
+            <h3 style="margin:0;color:#38bdf8" id="mtitle"></h3>
+            <div class="info" id="pinfo"></div>
+            <form action="https://onrender.com" method="GET" target="_blank" onsubmit="setTimeout(()=>{document.getElementById('msg').innerText='✅ Order Sent! Check Telegram / Admin Page.';},500)">
+                <input type="hidden" name="game" id="f_game">
+                <input type="hidden" name="packageName" id="f_pkg">
+                <input type="hidden" name="price" id="f_price">
+                <input type="hidden" name="userId" id="f_uid">
+                <input type="hidden" name="zoneId" id="f_zid">
+                <input type="hidden" name="method" id="f_pay">
+                <label>REFERENCE NUMBER NG BAYAD:</label>
+                <input name="ref" id="ref" required placeholder="Hal. 1029384756123">
+                <button type="submit" class="btn">Submit Order & Reference</button>
+            </form>
+            <button class="btn close" onclick="document.getElementById('modal').style.display='none'">Cancel</button>
+            <p id="msg" style="text-align:center;font-size:13px;color:#4ade80;margin-top:10px"></p>
+        </div>
+    </div>
+
+    <script>
+        const GCASH = { num: "09501547382", name: "Josh Xandre D." };
+        const GOTYME = { num: "09501547382", name: "Josh Xandre Digamon" };
+
+        const data = {
+            "Mobile Legends: Bang Bang": [{ n: "50 Diamonds", p: 50 }, { n: "Weekly Diamond Pass", p: 98 }, { n: "150 Diamonds", p: 145 }, { n: "250 Diamonds", p: 240 }],
+            "Call of Duty: Mobile": [{ n: "50 Garena Shells", p: 50 }, { n: "100 Garena Shells", p: 100 }, { n: "300 Garena Shells", p: 295 }, { n: "500 Garena Shells", p: 490 }],
+            "Valorant Points": [{ n: "475 VP", p: 199 }, { n: "1000 VP", p: 399 }, { n: "2050 VP", p: 799 }, { n: "3650 VP", p: 1399 }],
+            "Honor of Kings": [{ n: "80 Tokens", p: 49 }, { n: "240 Tokens", p: 145 }, { n: "400 Tokens", p: 240 }, { n: "800 Tokens", p: 475 }],
+            "Genshin Impact": [{ n: "Welkin Moon", p: 249 }, { n: "60 Genesis Crystals", p: 49 }, { n: "300 Genesis Crystals", p: 249 }, { n: "980 Genesis Crystals", p: 749 }]
+        };
+
+        let sel = null;
+
+        function render() {
+            const g = document.getElementById('game').value, l = document.getElementById('list');
+            l.innerHTML = ''; sel = null;
+            data[g].forEach(x => {
+                const d = document.createElement('div'); d.className = 'card';
+                d.innerHTML = `<b>${x.n}</b><span class="price">₱${x.p}</span>`;
+                d.onclick = () => { document.querySelectorAll('.card').forEach(c => c.classList.remove('active')); d.classList.add('active'); sel = x; };
+                l.appendChild(d);
+            });
+        }
+
+        function openModal() {
+            const u = document.getElementById('uid').value.trim(), m = document.getElementById('pay').value;
+            if (!u || !sel) return alert('Ilagay ang User ID at pumili ng package.');
+            const a = m === 'GCash' ? GCASH : GOTYME;
+            document.getElementById('mtitle').innerText = 'Bayaran via ' + m;
+            document.getElementById('pinfo').innerHTML = `<b>Account:</b> ${a.num} <button type="button" class="cbtn" onclick="navigator.clipboard.writeText('${a.num}');alert('Copied!')">Copy</button><br><b>Name:</b> ${a.name}<br><b>Amount:</b> <b style="color:#4ade80">₱${sel.p}.00</b>`;
+            document.getElementById('f_game').value = document.getElementById('game').value;
+            document.getElementById('f_pkg').value = sel.n;
+            document.getElementById('f_price').value = sel.p;
+            document.getElementById('f_uid').value = u;
+            document.getElementById('f_zid').value = document.getElementById('zid').value.trim() || 'N/A';
+            document.getElementById('f_pay').value = m;
+            document.getElementById('msg').innerText = '';
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        render();
+    </script>
+</body>
+</html>
